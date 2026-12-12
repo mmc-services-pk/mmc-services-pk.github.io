@@ -699,3 +699,7 @@ html,body{overflow-x:clip}
  .botfab.on{display:none}
 }
 @media (prefers-reduced-motion:reduce){.botfab.nudge,.msg,.typing i{animation:none}.bot{transition:none}}
+.msg p{margin:0 0 .5rem}.msg p:last-child{margin-bottom:0}
+.bfacts,.bitems{margin:.5rem 0 .2rem;padding-left:1.1rem;font-size:.88rem;color:#D8D9EA}
+.bfacts{list-style:none;padding-left:0}.bfacts li{margin:.35rem 0;padding:.45rem .6rem;border-radius:10px;background:rgba(255,255,255,.05)}
+.bitems li{margin:.15rem 0}

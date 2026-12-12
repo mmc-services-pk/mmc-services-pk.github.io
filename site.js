@@ -210,65 +210,63 @@
   function cards(items){return '<div class="bcards">'+items.map(function(x){return '<a href="'+x.u+'"><b>'+esc(x.n)+'</b><span>'+esc(x.d)+'</span></a>'}).join('')+'</div>'}
   var actions='<div class="bacts"><button type="button" data-act="book">📅 Book a meeting</button><a href="'+wa('Hello MMC, I have a question.')+'" target="_blank" rel="noopener">💬 WhatsApp us</a></div>';
 
-  var SYN={tax:['tax','taxes','return','returns','fbr','ntn','atl','wealth','filer','gosh','notice','withholding','wht','income','gushwara','gosh','iris'],
-   salestax:['sales tax','stn','strn','pra','srb','kpra','annex','e-invoice','einvoice','invoice','invoicing'],
-   books:['bookkeeping','books','accounts','accounting','ledger','hisab','hisaab','reconciliation','closing','statements','financial statements','quickbooks','xero','tally'],
-   payroll:['payroll','salary','salaries','tankhwa','tankhwah','eobi','attendance','zkteco','biometric','payslip'],
-   audit:['audit','auditor','internal audit','stock audit','assurance','ca','chartered'],
-   secp:['secp','company','incorporation','registration','register','llp','partnership','pvt','private limited','smc','ngo'],
-   software:['software','custom','develop','development','system','banwana','banwani','banana','api','automation','desktop'],
-   web:['website','web','site','wordpress','shopify','ecommerce','e-commerce','store','landing','seo'],
-   app:['app','apps','android','ios','mobile','flutter'],
-   erp:['erp','odoo','inventory','stock','warehouse','pos','point of sale','crm','hrm'],
-   ai:['ai','chatbot','bot','machine learning','power bi','dashboard','automation','zapier'],
-   cloud:['cloud','hosting','server','aws','azure','deploy','backup'],
-   price:['price','prices','pricing','cost','fee','fees','charges','kitna','kitne','rate','rates','budget','paise','paisay','quote','quotation'],
+  var SYN={
+   price:['price','prices','pricing','cost','fee','fees','charges','kitna','kitne','rate','rates','paise','paisay','quotation'],
    contact:['contact','whatsapp','phone','number','call','email','reach','baat'],
-   book:['meeting','meet','appointment','book','schedule','demo','call me','consultation'],
-   where:['where','location','office','lahore','city','address','kahan'],
-   hours:['time','timing','hours','open','available','kab'],
-   about:['who are you','about','mmc','company','team','experience'],
+   book:['meeting','meet','appointment','book','schedule','call me','consultation'],
+   where:['where','location','office','address','kahan'],
+   hours:['timing','timings','hours','open','kab khule'],
    hi:['hi','hello','hey','salam','assalam','aoa','assalamualaikum','salaam'],
-   thanks:['thanks','thank','shukriya','jazakallah','ok','okay','great']};
-  function has(q,k){return SYN[k].some(function(w){return new RegExp('(^|[^a-z])'+w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'($|[^a-z])').test(q)})}
-  function search(q){
-    var words=q.split(/[^a-z0-9]+/).filter(function(w){return w.length>2&&['the','and','for','you','can','with','what','need','want','about','mujhe','chahiye','hai','karna','karni'].indexOf(w)<0});
-    if(!words.length) return [];
-    var all=[].concat(KB.prod,KB.tech,KB.fin), scored=all.map(function(x){var t=(x.n+' '+x.d+' '+x.i.join(' ')).toLowerCase(),s=0;words.forEach(function(w){if(x.n.toLowerCase().indexOf(w)>=0)s+=3;else if(t.indexOf(w)>=0)s+=1});return {x:x,s:s}});
-    return scored.filter(function(o){return o.s>0}).sort(function(a,b){return b.s-a.s}).slice(0,3).map(function(o){return o.x});
-  }
+   thanks:['thanks','thank','shukriya','jazakallah','ok','okay','great','nice']};
+  var RU={'banwani':'build','banwana':'build','banana':'build','chahiye':'need','chaiye':'need','hisab':'accounts','hisaab':'accounts','tankhwa':'salary','tankhwah':'salary','gushwara':'wealth statement','gosh':'wealth statement','kaghzat':'documents','kaghazat':'documents','zaroorat':'need','dukan':'shop','dukaan':'shop','karobar':'business','karobaar':'business','sarkari':'government','naya':'new','nayi':'new','company bnani':'company incorporation','register karna':'registration'};
+  var STOP=['the','and','for','you','can','with','what','need','want','about','mujhe','chahiye','hai','karna','karni','please','help','how','does','your','have','are','this','that','from','into','kya','mera','meri','mere','apna','apni','kar','karo','sakte','hain','koi','some','any','get','give','tell','me','my','our','service','services','system','software'];
+  var GEN=['software','services','service','management','business','companies','company','connector','warehouse','online','editions','other','solutions','support','development','system','others','returns','return'];
+  function norm(t){t=' '+t.toLowerCase().replace(/[^a-z0-9&+ ]/g,' ')+' ';Object.keys(RU).forEach(function(k){t=t.replace(new RegExp(' '+k+' ','g'),' '+RU[k]+' ')});return t.replace(/\s+/g,' ')}
+  function has(q,k){return SYN[k].some(function(w){return q.indexOf(' '+w+' ')>=0})}
+  function stem(w){return w.length<=4?w:w.slice(0,Math.max(4,Math.min(w.length-1,6)))}
+  function toks(t){return t.toLowerCase().split(/[^a-z0-9]+/).filter(function(w){return w.length>1&&STOP.indexOf(w)<0})}
+  function hitScore(q,text){var sc=0;toks(text).forEach(function(w){if(GEN.indexOf(w)>=0)return;var re=w.length<=3?new RegExp(' '+w+' '):null;if(re?re.test(q):q.indexOf(' '+stem(w))>=0)sc++});return sc}
+  function kwScore(q,kw){var sc=0;kw.split(' ').forEach(function(w){if(!w)return;if(w.length<=3?q.indexOf(' '+w+' ')>=0:q.indexOf(' '+stem(w))>=0)sc++});return sc}
+  var AREAS=[].concat(KB.fin,KB.tech);
   function find(arr,name){return arr.filter(function(x){return x.n===name})[0]}
+  function areaOf(item){return AREAS.filter(function(a){return a.i.some(function(x){return x===item})})[0]}
+  function itemAnswer(it,ar){
+    var h=(it.x?'<p>'+esc(it.x)+'</p>':'<p><b>'+esc(it.t)+'</b> is part of our '+esc(ar.n)+' service. '+esc(ar.d)+'</p>');
+    h+='<ul class="bfacts"><li><b>📄 What to send:</b> '+esc(ar.need)+'</li><li><b>✅ You get:</b> '+esc(ar.get)+'</li><li><b>⏱ Typical time:</b> '+esc(ar.time)+'</li></ul>';
+    if(ar.note)h+='<p class="bsm">'+esc(ar.note)+'.</p>';
+    return h+cards([{n:ar.n,d:ar.d,u:ar.u}])+actions;
+  }
+  function areaAnswer(ar){
+    var list='<ul class="bitems">'+ar.i.slice(0,9).map(function(x){return '<li>'+esc(x.t)+'</li>'}).join('')+'</ul>';
+    return '<p><b>'+esc(ar.n)+'</b>: '+esc(ar.d)+'</p>'+list+'<ul class="bfacts"><li><b>👥 For:</b> '+esc(ar.who)+'</li><li><b>📄 What to send:</b> '+esc(ar.need)+'</li><li><b>✅ You get:</b> '+esc(ar.get)+'</li><li><b>⏱ Typical time:</b> '+esc(ar.time)+'</li></ul>'+(ar.note?'<p class="bsm">'+esc(ar.note)+'.</p>':'')+cards([{n:'See full details',d:ar.n,u:ar.u}])+actions;
+  }
   function reply(raw){
-    var q=' '+raw.toLowerCase().trim()+' ';
-    var r=null, ch=['Tax return help','Build my website','ERP for my business','Prices','Book a meeting'];
-    var stem=function(w){return w.slice(0,Math.max(4,Math.min(w.length-1,6)))};
-    var GEN=['software','services','service','management','business','companies','company','connector','warehouse','online','editions','other','solutions'];
-    var prodHit=KB.prod.filter(function(p){return p.n.replace(/^MMC /,'').toLowerCase().split(/[^a-z]+/).some(function(w){return w.length>2&&GEN.indexOf(w)<0&&(w.length<=4?new RegExp('(^|[^a-z])'+w+'($|[^a-z])').test(q):q.indexOf(stem(w))>=0)})});
-    var ind=KB.ind.filter(function(i){return i.n.toLowerCase().split(/[^a-z]+/).some(function(w){return w.length>4&&GEN.indexOf(w)<0&&q.indexOf(stem(w))>=0})})[0];
-    if(has(q,'hi')&&q.length<20) r='Hi! 👋 I am the MMC Assistant. I can help with accounts, tax, audit, payroll, software, websites, apps and ERP. What do you need today?';
-    else if(has(q,'thanks')&&q.length<25) {r='Happy to help! Anything else? You can also talk to our team directly.'+actions;}
-    else if(has(q,'book')) {r='Let\'s set up a meeting. Pick a date and time that suits you 👇'+actions; setTimeout(function(){window.MMCBook&&window.MMCBook('a consultation')},700);}
-    else if(has(q,'price')) r='Every job gets a <b>fixed quote</b> after a quick chat, so you only pay for what you need. Fees depend on scope: for example the number of transactions, branches or app screens. Tell us a little about your business and we will send a clear price, usually within a day.'+actions;
-    else if(has(q,'contact')) r='You can WhatsApp us at <b>0306 5335468</b>, or book a video call, WhatsApp call or office visit in Lahore.'+actions;
-    else if(has(q,'where')) r='We are based in <b>Lahore, Pakistan</b> and work online with clients across Pakistan, the UAE, UK and USA. Office visits can be booked in Lahore.'+actions;
-    else if(has(q,'hours')) r='Meetings are available <b>Monday to Saturday</b>, 10:00 to 18:00 Pakistan time (Saturday until 14:00). WhatsApp messages are answered quickly.'+actions;
-    else if(has(q,'about')&&!has(q,'software')) r='<b>MMC Financial &amp; Technology Services</b> is an accounting firm and a software house in one company: '+KB.fin.length+' financial service areas, '+KB.tech.length+' technology areas and 20 MMC software products. <a href="/about">More about us</a>';
-    else if(prodHit.length&&prodHit.length<=3&&!has(q,'tax')&&!has(q,'web')) r='Here is the right fit for you:'+cards(prodHit)+actions;
-    else if(ind) {var ps=ind.p.split(', ').map(function(n){return find(KB.prod,n)}).filter(Boolean); r='For <b>'+esc(ind.n.toLowerCase())+'</b>, most businesses start with:'+cards(ps)+actions;}
-    else if(has(q,'audit')) {r='We do internal audits, stock audits, fixed asset verification and audit preparation. Statutory audits under the Companies Act are signed by ICAP-licensed firms; we prepare your records and coordinate with them.'+cards([find(KB.fin,'Audit & Assurance')].filter(Boolean));}
-    else if(has(q,'salestax')) r='Sales tax is covered end to end: STRN registration (FBR, PRA, SRB, KPRA, BRA), monthly returns with Annex A and C, refunds, and FBR/PRA e-invoicing integration for your POS.'+cards([find(KB.fin,'Sales Tax Services'),find(KB.prod,'MMC E-Invoicing Connector')].filter(Boolean));
-    else if(has(q,'tax')) r='We handle income tax for individuals, AOPs and companies: NTN, returns, wealth statements, ATL, withholding statements and replies to FBR notices.'+cards([find(KB.fin,'Income Tax Services')].filter(Boolean))+actions;
-    else if(has(q,'payroll')) r='Payroll can run straight from your biometric attendance machine (ZKTeco), with advances, fines, overtime, salary tax and EOBI handled.'+cards([find(KB.fin,'Payroll Services'),find(KB.prod,'MMC HRM & Payroll')].filter(Boolean));
-    else if(has(q,'secp')) r='We register companies (Private Ltd, SMC, Public), LLPs, partnerships and NGOs, and handle annual SECP filings.'+cards([find(KB.fin,'Corporate & SECP Services')].filter(Boolean));
-    else if(has(q,'books')) r='Monthly bookkeeping, reconciliations, closing and IFRS financial statements, in QuickBooks, Xero, Odoo, Tally or your own ERP.'+cards([find(KB.fin,'Bookkeeping & Accounting'),find(KB.fin,'Financial Reporting')].filter(Boolean));
-    else if(has(q,'erp')) r='Our ERP and business software range covers accounts, stock, POS, CRM and HR, set up for your business:'+cards(['MMC ERP','MMC POS','MMC CRM'].map(function(n){return find(KB.prod,n)}).filter(Boolean))+'<p class="bsm"><a href="/products">See all 20 products</a></p>';
-    else if(has(q,'web')) r='We build business websites, e-commerce stores (Shopify, WooCommerce, custom), portals and landing pages, with SEO basics and WhatsApp enquiries.'+cards([find(KB.tech,'Web Development'),find(KB.tech,'Digital Marketing')].filter(Boolean))+actions;
-    else if(has(q,'app')) r='Android, iOS and cross-platform (Flutter, React Native) apps, including field-staff and technician apps.'+cards([find(KB.tech,'Mobile App Development')].filter(Boolean))+actions;
-    else if(has(q,'ai')) r='We build AI chatbots, Power BI dashboards and workflow automation that removes repetitive work.'+cards([find(KB.tech,'AI, Data & Automation')].filter(Boolean));
-    else if(has(q,'cloud')) r='Cloud hosting on AWS, Azure and Google Cloud, server set-up, backups and migrations.'+cards([find(KB.tech,'Cloud & DevOps')].filter(Boolean));
-    else if(has(q,'software')) r='Our software house builds custom software, ERP, web and mobile apps around how your business works.'+cards([find(KB.tech,'Custom Software Development'),find(KB.tech,'ERP & Business Solutions')].filter(Boolean))+actions;
-    if(!r){var hits=search(q); r=hits.length?'Here is what matches your question:'+cards(hits)+actions:'I am not sure about that one yet, but our team can answer it. Send it on WhatsApp or book a quick call 👇'+actions;}
-    return {html:r,chips:ch};
+    var q=norm(raw), ch=['Tax return help','Build my website','ERP for my business','Prices','Book a meeting'];
+    if(has(q,'hi')&&q.length<24) return {html:'Hi! 👋 I am the MMC Assistant, trained on all '+AREAS.reduce(function(n,a){return n+a.i.length},0)+' MMC services. Ask me what a service includes, what documents you need, or how long it takes.',chips:ch};
+    if(has(q,'thanks')&&q.length<26) return {html:'Happy to help! Anything else? You can also talk to our team directly.'+actions,chips:ch};
+    if(has(q,'book')&&q.length<40){setTimeout(function(){window.MMCBook&&window.MMCBook('a consultation')},700);return {html:'Let\'s set up a meeting. Pick a date and time that suits you 👇'+actions,chips:ch};}
+    if(has(q,'where')&&q.length<40) return {html:'We are based in <b>Lahore, Pakistan</b> and work online with clients across Pakistan, the UAE, UK and USA. Office visits can be booked in Lahore.'+actions,chips:ch};
+    if(has(q,'hours')&&q.length<40) return {html:'Meetings are available <b>Monday to Saturday</b>, 10:00 to 18:00 Pakistan time (Saturday until 14:00). WhatsApp messages are answered quickly.'+actions,chips:ch};
+    if(has(q,'contact')&&q.length<40) return {html:'WhatsApp us at <b>0306 5335468</b>, or book a video call, WhatsApp call or office visit in Lahore.'+actions,chips:ch};
+    // score everything
+    var best={s:0}, f=function(o){if(o.s>best.s)best=o};
+    KB.faq.forEach(function(x){var sc=kwScore(q,x.k);if(sc)f({s:sc*1.6+(sc>1?1:0),t:'faq',x:x})});
+    AREAS.forEach(function(ar){
+      var as=kwScore(q,ar.kw)+hitScore(q,ar.n)*2; if(as)f({s:as,t:'area',x:ar});
+      ar.i.forEach(function(it){var hs=hitScore(q,it.t);if(hs){var exact=norm(it.t)===q?6:0;f({s:hs*2.2+Math.min(kwScore(q,ar.kw),2)+exact,t:'item',x:it,a:ar})}});
+    });
+    KB.prod.forEach(function(p){var hs=hitScore(q,p.n.replace(/^MMC /,''));if(hs)f({s:hs*3+(q.indexOf(' mmc ')>=0?1:0),t:'prod',x:p})});
+    KB.ind.forEach(function(i){var hs=hitScore(q,i.n);if(hs)f({s:hs*2.4,t:'ind',x:i})});
+    if(has(q,'price')&&(!best.s||best.t==='faq')) return {html:KB.faq[0].a+actions,chips:ch};
+    if(best.s<1.5) return {html:'I am not sure about that one yet, but our team can answer it. Try asking about a service (for example "NTN registration", "sales tax return" or "mobile app"), or send it on WhatsApp 👇'+actions,chips:ch};
+    var o=best, html, chips=ch;
+    if(o.t==='faq') html='<p>'+o.x.a+'</p>'+actions;
+    else if(o.t==='item'){html=itemAnswer(o.x,o.a);chips=o.a.i.filter(function(x){return x!==o.x}).slice(0,3).map(function(x){return x.t}).concat(['Prices'])}
+    else if(o.t==='area'){html=areaAnswer(o.x);chips=o.x.i.slice(0,4).map(function(x){return x.t})}
+    else if(o.t==='prod') html='<p>Here is the right fit for you:</p>'+cards([o.x])+'<ul class="bitems">'+o.x.i.map(function(x){return '<li>'+esc(x)+'</li>'}).join('')+'</ul>'+actions;
+    else {var ps=o.x.p.split(', ').map(function(n){return find(KB.prod,n)}).filter(Boolean);html='<p>For <b>'+esc(o.x.n.toLowerCase())+'</b>, most businesses start with:</p>'+cards(ps)+actions}
+    if(has(q,'price')&&o.t!=='faq') html+='<p class="bsm">💰 '+KB.faq[0].a+'</p>';
+    return {html:html,chips:chips};
   }
   function ask(text){
     if(!text.trim())return; add(esc(text),'me'); inp.value=''; chips.innerHTML='';
@@ -277,7 +275,7 @@
   function openBot(){
     box.hidden=false; fab.setAttribute('aria-expanded','true'); fab.classList.add('on');
     requestAnimationFrame(function(){box.classList.add('in')});
-    if(!started){started=true; typing(function(){add('Hi! 👋 I am the <b>MMC Assistant</b>. Ask me anything about accounts, tax, audit, software, websites, apps or ERP. You can type in English or Roman Urdu.','bot');setChips(['Tax return help','Build my website','ERP for my business','Prices','Book a meeting','Talk to a human'])});}
+    if(!started){started=true; typing(function(){add('Hi! 👋 I am the <b>MMC Assistant</b>, trained on every MMC service. Ask what a service includes, what documents you need, how long it takes, or which software fits your business. English or Roman Urdu both work.','bot');setChips(['Tax return help','Build my website','ERP for my business','Prices','Book a meeting','Talk to a human'])});}
     setTimeout(function(){inp.focus()},250);
   }
   function closeBot(){box.classList.remove('in');fab.setAttribute('aria-expanded','false');fab.classList.remove('on');setTimeout(function(){box.hidden=true},220);fab.focus()}
