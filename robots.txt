@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://mmc-services-pk.github.io/sitemap.xml
